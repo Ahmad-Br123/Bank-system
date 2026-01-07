@@ -1,0 +1,478 @@
+#include <iostream>
+#include <string>
+#include <iomanip>
+#include <fstream>
+#include <vector>
+using namespace std;
+
+
+
+struct stUserInfo {
+	string accountNumber;
+	string pinCode;
+	string userName;
+	string phoneNumber;
+	int accountBalance = 0;
+	bool markForDelete = false;
+};
+//split the string and get rid of the delmiter 
+vector<string> splitString(string line, string dlm = "#//#") {
+	int pos = 0;
+	vector<string> words;
+	string sword;
+	while ((pos = line.find(dlm)) != string::npos) {
+		sword = line.substr(0, pos);
+		if (sword != "") {
+			words.push_back(sword);
+		}
+
+		line.erase(0, pos + dlm.length());
+	}
+
+	if (line != "") {
+		words.push_back(line);
+	}
+
+	return words;
+}
+
+//convert the line that you read to record of struct stuserinfo
+stUserInfo  convertLineToRecord(string line) {
+	vector<string> arr;
+	stUserInfo Info;
+	arr = splitString(line);
+	Info.accountNumber = arr[0];
+	Info.pinCode = arr[1];
+	Info.userName = arr[2];
+	Info.phoneNumber = arr[3];
+	Info.accountBalance = stod(arr[4]);
+
+	return Info;
+}
+
+//convert the struct of users to string to save in file after update delete or whar ever\
+
+string convertRecordToLine(stUserInfo c, string sap = "#//#") {
+	string line;
+	line += c.accountNumber + sap;
+	line += c.pinCode + sap;
+	line += c.userName + sap;
+	line += c.phoneNumber + sap;
+	line += to_string(c.accountBalance);
+
+	return line;
+}
+
+//this is a reusable function to save the date , deleteor update or add a clients
+void saveVectorToFile(vector<stUserInfo>& vclients, stUserInfo& Info) {
+	fstream userInfo;
+	userInfo.open("userInfo.txt", ios::out); // to over write every thing because every thng is happen to the vector
+	if (userInfo.is_open()) {
+		string line;
+		for (stUserInfo& c : vclients) {
+
+			userInfo << convertRecordToLine(c) << endl;
+		}
+	}
+	else {
+		cout << "could not open the file \n";
+	}
+}
+//load data from file to a vector of stUserInfo
+vector<stUserInfo> loadDataFrmFileToVector() {
+	fstream userInfo;
+	vector<stUserInfo> userInfoarray;
+	userInfo.open("userInfo.txt", ios::in);
+
+	if (userInfo.is_open()) {
+		stUserInfo Info;
+		string line;
+		while (getline(userInfo, line)) {
+			Info = convertLineToRecord(line);
+			userInfoarray.push_back(Info);
+		}
+
+		userInfo.close();
+	}
+
+	return userInfoarray;
+}
+
+//fill the client data with the information so u can push i back to the vector to print it on the file
+
+stUserInfo fillThrClientsDate(stUserInfo Info) {
+	cout << "enter the user information \n";
+	cout << "-----------------------------------------------------------\n";
+	cout << "enter the account numebr \n";
+	cin >> Info.accountNumber;
+	cout << "enter the pincode :\n";
+	cin >> Info.pinCode;
+	cout << "enter the user name :\n";
+	cin >> Info.userName;
+	cout << "enter the phone number :\n";
+	cin >> Info.phoneNumber;
+	cout << "enter the account balance :\n";
+	cin >> Info.accountBalance;
+
+	return Info;
+}
+
+//add clients to the file
+void addclient(vector<stUserInfo>& vclients) {
+	stUserInfo clientInfo;
+	string line;
+	clientInfo = fillThrClientsDate(clientInfo);
+	vclients.push_back(clientInfo);
+	line = convertRecordToLine(clientInfo);
+	saveVectorToFile(vclients, clientInfo);
+
+}
+
+//read account number 
+
+string readAccountNumber() {
+	string accountNumber = "";
+	cout << "enter the user account number u want to deal with !! \n";
+	cin >> accountNumber;
+	return accountNumber;
+}
+
+///search account by account number
+
+bool searchAccountbyAccountNumber(vector<stUserInfo>& vclients, stUserInfo& client,string& accountNumber) {
+
+	
+	for (stUserInfo& c : vclients) {
+		if (c.accountNumber == accountNumber) {
+			client = c;
+			return true;
+		}
+	}
+	return false;
+}
+///print the user record after searching for him
+
+void printUserRecord(vector<stUserInfo>& vclients, stUserInfo& client) {
+
+
+		cout << "the user record is :\n";
+		cout << "the account number :" << client.accountNumber << endl;
+		cout << "the pinCode :" << client.pinCode << endl;
+		cout << "the userName :" << client.userName << endl;
+		cout << "the phoneNumber:" << client.phoneNumber << endl;
+		cout << "the accountBalance:" << client.accountBalance << endl;
+}
+/// mark the client for deletee 
+
+bool markAccountForDelelte(vector<stUserInfo>& vclients, stUserInfo& client, string& accountNumber) {
+
+	for (stUserInfo& c : vclients) {
+		if (c.accountNumber == accountNumber) {
+			c.markForDelete = true;
+			return true;
+		}
+	}
+	return false;
+}
+
+// save vector to file 
+void saveVectorToFileAfterDelete(vector<stUserInfo>& vclients, stUserInfo& Info) {
+	fstream userInfo;
+	userInfo.open("userInfo.txt", ios::out); // to over write every thing because every thng is happen to the vector
+	if (userInfo.is_open()) {
+		string line;
+		for (stUserInfo& c : vclients) {
+			if (c.markForDelete == false) {
+
+				userInfo << convertRecordToLine(c) << endl;
+			}
+		}
+	}
+	else {
+		cout << "could not open the file \n";
+	}
+}
+
+//delete account by account number
+void deleteAccoutByAccountNumber(vector<stUserInfo>& vclients, stUserInfo& client) {
+	char answer;
+	string accountNumber = readAccountNumber();
+	if (searchAccountbyAccountNumber(vclients, client,accountNumber)) {
+
+		printUserRecord(vclients, client);
+
+		cout << "are u sure u want to delete this account \n";
+		cin >> answer;
+
+		if (answer == 'y' || answer == 'Y') {
+			markAccountForDelelte(vclients, client, accountNumber);
+			saveVectorToFileAfterDelete(vclients, client);
+
+			vclients = loadDataFrmFileToVector();
+			cout << "user deleted successfully \n";
+		}
+		else {
+			cout << "the user is not find \n";
+		}
+	}
+
+}
+//show the user list 
+
+void showUsersList(vector<stUserInfo>& vclients) {
+	system("cls");
+	cout << "\t\t\t\t\t\t\t\t\t the user list \n\n";
+	cout << "---------------------------------------------------------------------------\n";
+	cout << setw(10) << "account number ";
+	cout << setw(10) << "pin code  ";
+	cout << setw(15) << "user name ";
+	cout << setw(20) << "phone number ";
+	cout << setw(20) << "account balance \n";
+	cout << "---------------------------------------------------------------------------\n";
+	cout << "---------------------------------------------------------------------------\n";
+	for (stUserInfo& client : vclients) {
+
+
+		cout << setw(10) << client.accountNumber;
+		cout << setw(10) << client.pinCode;
+		cout << setw(15) << client.userName;
+		cout << setw(20) << client.phoneNumber;
+		cout << setw(20) << client.accountBalance << endl;
+
+	}
+	cout << "---------------------------------------------------------------------------\n";
+	cout << "---------------------------------------------------------------------------\n";
+
+}
+
+/// save after update 
+
+void saveVectorToFileAfterUpdate(vector<stUserInfo>& vclients, stUserInfo& Info) {
+	fstream userInfo;
+	userInfo.open("userInfo.txt", ios::out); // to over write every thing because every thng is happen to the vector
+	if (userInfo.is_open()) {
+		string line;
+		for (stUserInfo& c : vclients) {
+
+
+			userInfo << convertRecordToLine(c);
+
+		}
+	}
+	else {
+		cout << "could not open the file \n";
+	}
+}
+
+//update the user info 
+void updateUserInfo(vector<stUserInfo>& vclients, stUserInfo& client) {
+	char answer;
+	string accountNumber = readAccountNumber();
+	if (searchAccountbyAccountNumber(vclients, client,accountNumber)) {
+
+		printUserRecord(vclients, client);
+
+		cout << "are u sure u want to update this account \n";
+		cin >> answer;
+
+		if (answer == 'y' || answer == 'Y') {
+			for (stUserInfo& Info : vclients) {
+				if (Info.accountNumber == accountNumber) {
+
+					markAccountForDelelte(vclients, client, accountNumber);
+					cout << "enter the new data\n";
+					
+						cout << "enter the new user information \n";
+						cout << "-----------------------------------------------------------\n";
+						Info.accountNumber = readAccountNumber();
+						cout << "enter the pincode :\n";
+						cin >> Info.pinCode;
+						cout << "enter the user name :\n";
+						cin >> Info.userName;
+						cout << "enter the phone number :\n";
+						cin >> Info.phoneNumber;
+						cout << "enter the account balance :\n";
+						cin >> Info.accountBalance;
+
+					
+				}
+			}
+			saveVectorToFileAfterUpdate(vclients, client);
+
+			vclients = loadDataFrmFileToVector();
+			cout << "user updated successfully \n";
+		}
+		else {
+			cout << "the user is not find \n";
+		}
+	}
+}
+
+
+/// the transactions section that contains the deposite and withdraw actions beside showing all the account with thier account and go back to the ,main menu
+
+//read money amount function 
+int readMoneyAmount(string msg) {
+	int amount;
+	cout << msg;
+	cin >> amount;
+	return amount;
+}
+
+// save vector after changing the amount
+
+void saveVectorToFileAfterdeposite(vector<stUserInfo>& vclients) {
+	fstream userInfo;
+	userInfo.open("userInfo.txt", ios::out); // to over write every thing because every thng is happen to the vector
+	if (userInfo.is_open()) {
+		string line;
+		for (stUserInfo& c : vclients) {
+
+
+			userInfo << convertRecordToLine(c) << endl;
+
+		}
+	}
+	else {
+		cout << "could not open the file \n";
+	}
+}
+///deposite funcition
+void depositeToTheAccount(vector<stUserInfo>& vclients) {
+	string accountNumber = readAccountNumber();
+	int depositeAmount = readMoneyAmount("enter the amount of money u want to deposite");
+	for (stUserInfo& c : vclients) {
+		if (c.accountNumber == accountNumber) {
+			char yesorno = 'y';
+			cout << "are u sure u want to deposite tis amount of money \n\n\n";
+			cin >> yesorno;
+			if (yesorno == 'y' || yesorno == 'Y') {
+
+				c.accountBalance += depositeAmount;
+				saveVectorToFileAfterdeposite(vclients);
+				cout << " deposite done successfuly,the new account balance " << c.accountBalance << endl;
+			}
+		}
+	}
+}
+///withdraw from an account 
+
+void withDrawFromAccount(vector<stUserInfo>& vclients) {
+	string accountNumber = readAccountNumber();
+	int withdrawAmount = readMoneyAmount("enter the amount of money u want to withdraw");
+	for (stUserInfo& c : vclients) {
+		if (c.accountNumber == accountNumber) {
+			if (c.accountBalance >= withdrawAmount) {
+
+				char yesorno = 'y';
+				cout << "are u sure u want to withdraw tis amount of money \n\n\n";
+				cin >> yesorno;
+				if (yesorno == 'y' || yesorno == 'Y') {
+
+					c.accountBalance -= withdrawAmount;
+					saveVectorToFileAfterdeposite(vclients);
+					cout << " withdraw done successfuly,the new account balance " << c.accountBalance << endl;
+				}
+			}
+			else {
+				cout << "the targeted account does not have this amount of money\n";
+			}
+		}
+	}
+}
+
+//the main transaction function
+void showTransactionMenu(vector<stUserInfo>& vclients, stUserInfo& client) {
+	system("cls");
+	char takeAction = 'y';
+		int actionChoice;
+	do {
+		cout << "choose the operation that you would take today \n";
+
+		cout << " _____________________________________________________________\n";
+		cout << "deposite (give certain amount that is not above 10,000$ \t\t [1] \n";
+		cout << "withdraw  \t\t [2] \n";
+		cout << "show the users accounts \t\t [3] \n";
+
+		cout << "_______________________________________________________________\n";
+		cin >> actionChoice;
+
+
+		if (actionChoice == 1) {
+			depositeToTheAccount(vclients);
+			return;
+		}
+		else if (actionChoice == 2) {
+			withDrawFromAccount(vclients);
+		}
+		else if (actionChoice == 3) {
+			showUsersList(vclients);
+		}
+		
+
+	} while (actionChoice !=4);
+}
+
+
+
+
+
+// run the entir program
+void runTheBank(vector<stUserInfo>& vclients, stUserInfo& client) {
+	char keep = 'n';
+
+	do {
+
+		int actionChoice;
+		cout << "choose the operation that you would take today \n";
+
+		cout << " _____________________________________________________________\n";
+		cout << "search for  a client by account number \t\t [1] \n";
+		cout << "add  a client by account number \t\t [2] \n";
+		cout << "update for  a client by account number \t\t [3] \n";
+		cout << "delete for  a client by account number \t\t [4]\n";
+		cout << "show the transactions menu \t\t\t\t [5]\n";
+		cout << "show the clients list \t\t\t\t [6]\n";
+		cout << "_______________________________________________________________\n";
+		cin >> actionChoice;
+
+		if (actionChoice == 1) {
+			printUserRecord(vclients, client);
+			cout << "do u want to continue \n";
+
+		}
+		else if (actionChoice == 2) {
+			addclient(vclients);
+			cout << "do u want to continue \n";
+
+		}
+		else if (actionChoice == 3) {
+			deleteAccoutByAccountNumber(vclients, client);
+			cout << "do u want to continue \n";
+
+		}
+		else if (actionChoice == 4) {
+			updateUserInfo(vclients, client);
+
+		}
+		else if (actionChoice == 5) {
+			showTransactionMenu(vclients, client);
+
+		}
+		else if (actionChoice == 6) {
+			showUsersList(vclients);
+
+		}
+
+		cout << "do you want to continue \n";
+		cin >> keep;
+	} while (keep == 'y' || keep == 'Y');
+}
+
+
+int main() {
+
+	stUserInfo client;
+	vector<stUserInfo> vclients = loadDataFrmFileToVector();
+	runTheBank(vclients, client);
+}
